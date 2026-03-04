@@ -90,13 +90,26 @@ async function load() {
 		foundEl.innerHTML = ''
 		notFoundEl.innerHTML = ''
 
+		const processedIds = new Set<number>()
+
 		// Render basic cards into found / not-found sections
 		for (const p of pokes) {
 			const id = extractIdFromUrl(p.url)
+			
+			// Evitar duplicados
+			if (processedIds.has(id)) continue
+			processedIds.add(id)
+
 			const isDiscovered = discovered.has(id)
 			try {
 				const detail = await service.getDetail(p.url)
-				const image = detail.sprites?.front_default ?? ''
+				
+				// Filtrar pokémon sin datos válidos
+				if (!detail.id || !detail.name || !detail.sprites?.front_default) {
+					continue
+				}
+
+				const image = detail.sprites.front_default
 				
 				if (isDiscovered) {
 					const desc = await service.getDescription(id)
@@ -109,9 +122,8 @@ async function load() {
 					notFoundEl.appendChild(card)
 				}
 			} catch {
-				const card = renderCard(p, isDiscovered)
-				if (isDiscovered) foundEl.appendChild(card)
-				else notFoundEl.appendChild(card)
+				// Saltar pokémon que causen error (no existen)
+				continue
 			}
 		}
 	} catch (err) {
