@@ -24,9 +24,28 @@ export class PokemonService {
   }
 
   async getDetailByName(nameOrId: string | number): Promise<PokemonDetail> {
-    return await this.api.get<PokemonDetail>(
-      `https://pokeapi.co/api/v2/pokemon/${nameOrId}`
-    );
+    // Convertir a string y buscar solo por nombre
+    const name = String(nameOrId).toLowerCase();
+    
+    // Variaciones de búsqueda
+    const variations = [
+      name.replace(/\s+/g, '-'),
+      name.replace(/\s+/g, ''),
+      name.split('-')[0] // primer parte si tiene formato "name-form"
+    ];
+
+    for (const variation of variations) {
+      try {
+        return await this.api.get<PokemonDetail>(
+          `https://pokeapi.co/api/v2/pokemon/${variation}`
+        );
+      } catch {
+        // Continuar con siguiente variación
+      }
+    }
+
+    // Si ninguna variación funciona, lanzar error
+    throw new Error(`Pokémon "${nameOrId}" no encontrado`);
   }
 
   async getDetail(url: string): Promise<PokemonDetail> {

@@ -136,7 +136,8 @@ document.getElementById('btn-search')!.addEventListener('click', async () => {
 	const q = (document.getElementById('query') as HTMLInputElement).value.trim().toLowerCase()
 	if (!q) return
 	try {
-		// buscar detalle por nombre o id
+		msgEl.textContent = 'Buscando...'
+		// buscar detalle por nombre
 		const detail = await service.getDetailByName(q)
 		const id = detail.id
 		const desc = await service.getDescription(id)
@@ -162,10 +163,11 @@ document.getElementById('btn-search')!.addEventListener('click', async () => {
 		}
 
 		detailEl.innerHTML = `<h2>${detail.name}</h2>${detail.sprites?.front_default ? `<img src="${detail.sprites.front_default}"/>` : ''}<p>${desc.replace(/\n|\f/g, ' ').replace(/\s+/g, ' ').trim()}</p>`
-		msgEl.textContent = ''
-	} catch (err) {
-		msgEl.textContent = 'No encontrado'
+		msgEl.textContent = '✓ ¡Encontrado!'
 		setTimeout(()=> msgEl.textContent = '', 3000)
+	} catch (err) {
+		msgEl.textContent = '✗ No encontrado (intenta otra forma del nombre)'
+		setTimeout(()=> msgEl.textContent = '', 5000)
 	}
 })
 
