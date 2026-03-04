@@ -31,35 +31,44 @@ body {
 }
 
 h1 {
-  font-size: 3.2em;
+  font-size: 2.2em;
   line-height: 1.1;
+  margin: 0.5rem 0;
+}
+
+h2 {
+  font-size: 1.4em;
+  margin: 0.5rem 0;
+  color: #ffd;
 }
 
 #app {
-  max-width: 1280px;
+  max-width: 100%;
   margin: 0 auto;
-  padding: 2rem;
+  padding: 1rem;
   text-align: center;
 }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 0.5rem;
   margin-top: 1rem;
+  width: 100%;
 }
 
 .card-poke {
   background: linear-gradient(180deg,#1f1f1f,#141414);
-  padding: 1rem;
+  padding: 0.5rem;
   border-radius: 8px;
   color: inherit;
-  min-height: 160px;
+  min-height: 120px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-transform: capitalize;
+  font-size: 0.85rem;
 }
 
 .card-poke.locked img {
@@ -67,8 +76,8 @@ h1 {
 }
 
 .card-poke img {
-  width: 96px;
-  height: 96px;
+  width: 64px;
+  height: 64px;
   object-fit: contain;
   transition: filter 0.3s ease;
 }

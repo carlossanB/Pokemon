@@ -23,6 +23,7 @@ app.innerHTML = `
 	<h2>No encontrados</h2>
 	<div id="not-found" class="grid"></div>
 	<div id="detail" class="detail"></div>
+	<button id="btn-reset" style="margin-top:1rem;">Reiniciar descubridos</button>
 `
 
 const foundEl = document.getElementById('found')!
@@ -59,11 +60,16 @@ function renderCard(basic: any, discovered: boolean, view?: PokemonView) {
 	img.src = view?.image ?? ''
 
 	const p = document.createElement('p')
-	p.textContent = view?.description ?? (discovered ? 'Sin descripción disponible' : 'No descubierto')
+	p.textContent = view?.description ?? (discovered ? 'Cargando descripción...' : 'No descubierto')
 
 	div.appendChild(img)
 	div.appendChild(title)
 	div.appendChild(p)
+
+	// Cargar descripción de forma asíncrona para Pokémon descubiertos
+	if (discovered && !view?.description) {
+		loadDescriptionForCard(div, basic, id)
+	}
 
 	div.addEventListener('click', async () => {
 		if (!discovered) return
@@ -81,6 +87,42 @@ function renderCard(basic: any, discovered: boolean, view?: PokemonView) {
 	return div
 }
 
+async function loadDescriptionForCard(cardElement: HTMLElement, basic: any, id: number) {
+	// Verificar que la tarjeta aún existe en el DOM
+	if (!cardElement.isConnected) return
+
+	const p = cardElement.querySelector('p')
+	if (!p) return
+
+	// Mostrar indicador de carga
+	p.textContent = 'Cargando...'
+
+	try {
+		// Timeout más corto para respuestas más rápidas
+		const timeoutPromise = new Promise((_, reject) =>
+			setTimeout(() => reject(new Error('Timeout')), 5000)
+		)
+
+		const descPromise = service.getDescription(id)
+		const desc = await Promise.race([descPromise, timeoutPromise]) as string
+
+		// Verificar nuevamente que la tarjeta aún existe
+		if (!cardElement.isConnected) return
+
+		// Limpiar y mostrar la descripción
+		const cleanDesc = desc.replace(/\n|\f/g, ' ').replace(/\s+/g, ' ').trim()
+		p.textContent = cleanDesc || 'Sin descripción'
+
+	} catch (error) {
+		// Verificar que la tarjeta aún existe antes de actualizar
+		if (!cardElement.isConnected) return
+
+		// Mostrar mensaje de error más amigable
+		p.textContent = 'Descripción no disponible'
+		console.warn(`Error cargando descripción para ${basic.name} (ID: ${id}):`, error)
+	}
+}
+
 async function load() {
 	foundEl.innerHTML = 'Cargando...'
 	notFoundEl.innerHTML = ''
@@ -95,6 +137,9 @@ async function load() {
 		// Render basic cards into found / not-found sections
 		for (const p of pokes) {
 			const id = extractIdFromUrl(p.url)
+			
+			// Filtrar Pokémon con formas especiales (nombres con guiones)
+			if (p.name.includes('-')) continue
 			
 			// Evitar duplicados
 			if (processedIds.has(id)) continue
@@ -112,8 +157,8 @@ async function load() {
 				const image = detail.sprites.front_default
 				
 				if (isDiscovered) {
-					const desc = await service.getDescription(id)
-					const view: PokemonView = { id, name: p.name, image, description: desc.replace(/\n|\f/g, ' ').replace(/\s+/g, ' ').trim() }
+					// No esperar a la descripción, renderizar inmediatamente
+					const view: PokemonView = { id, name: p.name, image }
 					const card = renderCard(p, true, view)
 					foundEl.appendChild(card)
 				} else {
@@ -166,10 +211,35 @@ document.getElementById('btn-search')!.addEventListener('click', async () => {
 		msgEl.textContent = '✓ ¡Encontrado!'
 		setTimeout(()=> msgEl.textContent = '', 3000)
 	} catch (err) {
-		msgEl.textContent = '✗ No encontrado (intenta otra forma del nombre)'
+		msgEl.textContent = '✗ No encontrado (intenta: nombre base o forma específica)'
 		setTimeout(()=> msgEl.textContent = '', 5000)
 	}
 })
 
+// reset guardados
+const resetBtn = document.getElementById('btn-reset')
+if (resetBtn) {
+	resetBtn.addEventListener('click', () => {
+		localStorage.removeItem(STORAGE_KEY)
+		// recargar página para asegurar inicio limpio y reestablecer UI
+		location.reload()
+	})
+}
+
 // cargar inicialmente
-load()
+load().then(() => {
+	// Después de cargar, intentar recargar descripciones que fallaron
+	setTimeout(() => {
+		const discoveredCards = foundEl.querySelectorAll('.card-poke:not(.locked)')
+		discoveredCards.forEach(card => {
+			const p = card.querySelector('p')
+			if (p && (p.textContent === 'Descripción no disponible' || p.textContent === 'Cargando...')) {
+				const id = parseInt(card.getAttribute('data-id') || '0')
+				const name = card.querySelector('div')?.textContent || 'Unknown'
+				if (id > 0) {
+					loadDescriptionForCard(card as HTMLElement, { name }, id)
+				}
+			}
+		})
+	}, 2000) // Esperar 2 segundos después de la carga inicial
+})
