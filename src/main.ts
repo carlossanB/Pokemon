@@ -12,9 +12,9 @@ const STORAGE_KEY = 'poke_discovered_v1'
 const app = document.getElementById('app')!
 
 app.innerHTML = `
-	<h1>PokeAPI - Lista de Pokémon</h1>
+	<h1>  PokeAPI  </h1>
 	<div class="search-row">
-		<input id="query" placeholder="Buscar por nombre o id" />
+		<input id="query" placeholder="Buscar por nombre " />
 		<button id="btn-search">Descubrir</button>
 		<div id="msg" style="min-width:200px;text-align:left;color:#ffd;align-self:center"></div>
 	</div>
